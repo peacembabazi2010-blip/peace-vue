@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Running Game with Fast Jump</title>
+  <style> 
+   body {
+      margin: 0;
+      overflow: hidden;
+      background: lightblue;
+      font-weight: bold;
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 300px;
+      background: #87CEEB;
+    }
+
+    #player {
+      position: absolute;
+      bottom: 20px;
+      left: 50px;
+      width: 30px;
+      height: 30px;
+      background: red;
+    }
+
+    .obstacle { 
+      position: absolute;
+      bottom: 20px;
+      width: 30px;
+      height: 30px;
+      background: green;
+    }
+
+    .coin {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: gold;
+      border-radius: 50%;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 20px;
+    } 
+  
+  </style>
+</head>
+
+<body>
+
+  <div id="game">
+    <div id="player"></div>
+    <div id="score">Score: 0</div>5;      
+  </div>
+
+  <script>
+    const player = document.getElementById("player");
+    const game = document.getElementById("game");
+    const scoreDisplay = document.getElementById("score");
+
+    let playerBottom = 20;
+    let playerLeft = 50;
+    let isJumping = false;
+    let score = 0;
+
+    // Jump settings
+    let jumpHeight = 150;  // maximum height
+    let jumpSpeed = 10;    // speed of going up and down
+
+    //   Smooth Jump function using requestAnimationFrame
+    function jump() {
+      if (isJumping) return;
+      isJumping = true;
+      let targetHeight = playerBottom + jumpHeight;
+      function rise() {
+        playerBottom += jumpSpeed;
+        if (playerBottom >= targetHeight) {
+          playerBottom = targetHeight;
+          fall();
+          return;
+        }
+        player.style.bottom = playerBottom + "px";
+        requestAnimationFrame(rise);
+      }
+
+      function fall() {
+        playerBottom -= jumpSpeed;
+        if (playerBottom <= 20) {
+          playerBottom = 20;
+
+          player.style.bottom = playerBottom + "px";
+          isJumping = false;
+          return;
+        }
+        player.style.bottom = playerBottom + "px";
+        requestAnimationFrame(fall);
+      }
+
+      rise();
+    }
+
+    // Move left/right
+    function moveLeft() {
+      playerLeft = Math.max(0, playerLeft - 15); // move faster
+      player.style.left = playerLeft + "px";
+    }
+    function moveRight() {
+      playerLeft = Math.min(window.innerWidth - 30, playerLeft + 15); // move faster
+      player.style.left = playerLeft + "px";
+    }
+
+    // Key controls
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "ArrowUp") jump();
+      if (e.code === "ArrowLeft") moveLeft();
+      if (e.code === "ArrowRight") moveRight();
+    });
+
+    // Create obstacles
+    function createObstacle() {
+      const obstacle = document.createElement("div");
+      obstacle.classList.add("obstacle");
+      game.appendChild(obstacle);
+      let obstacleLeft = window.innerWidth;
+      obstacle.style.left = obstacleLeft + "px";
+
+      const moveObstacle = setInterval(() => {
+        obstacleLeft -= 5;
+        obstacle.style.left = obstacleLeft + "px";
+
+        // Collision detection
+        if (
+          obstacleLeft < playerLeft + 30 &&
+          obstacleLeft + 30 > playerLeft &&
+          playerBottom < 50
+        ) {
+          alert("Game Over! Score: " + score);
+          location.reload();
+        }
+
+        if (obstacleLeft <= -30) {
+          clearInterval(moveObstacle);
+          game.removeChild(obstacle);
+        }
+      }, 20);
+
+      setTimeout(createObstacle, Math.random() * 3000 + 1000);
+    }
+
+    // Create coins
+    function createCoin() {
+      const coin = document.createElement("div");
+      coin.classList.add("coin");
+      game.appendChild(coin);
+
+      let coinLeft = window.innerWidth;
+      coin.style.left = coinLeft + "px";
+      coin.style.bottom = Math.random() > 0.5 ? "50px" : "120px";
+
+      const moveCoin = setInterval(() => {
+        coinLeft -= 5;
+        coin.style.left = coinLeft + "px";
+
+        // Collect coin
+        if (
+          coinLeft < playerLeft + 30 &&
+          coinLeft + 20 > playerLeft &&
+          playerBottom + 30 > parseInt(coin.style.bottom)
+        ) {
+          score += 1;
+          scoreDisplay.textContent = "Score: " + score;
+          game.removeChild(coin);
+          clearInterval(moveCoin);
+        }
+
+        if (coinLeft <= -20) {
+          clearInterval(moveCoin);
+          if (game.contains(coin)) game.removeChild(coin);
+        }
+      }, 20);
+
+      setTimeout(createCoin, Math.random() * 2000 + 1000);
+    }
+
+    // Start the game
+    createObstacle();
+    createCoin();
+  </script>
+
+</body>
+
+</html>
